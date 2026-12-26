@@ -148,6 +148,66 @@ const AmbientDustMotes: React.FC<{ mood: LightingMood; reducedMotion: boolean }>
   );
 };
 
+// Gentle sky clouds (morning/golden) and twinkling evening stars
+const SkyAtmosphere: React.FC<{ mood: LightingMood; reducedMotion: boolean }> = ({
+  mood,
+  reducedMotion,
+}) => {
+  const cloudsRef = useRef<THREE.Group>(null);
+  const starsRef = useRef<THREE.Points>(null);
+
+  const starPositions = useMemo(() => {
+    const count = 90;
+    const arr = new Float32Array(count * 3);
+    for (let i = 0; i < count; i++) {
+      arr[i * 3] = (((i * 97) % 100) / 100 - 0.5) * 32;
+      arr[i * 3 + 1] = 4.6 + (((i * 43) % 100) / 100) * 10;
+      arr[i * 3 + 2] = -9 - (((i * 29) % 100) / 100) * 10;
+    }
+    return arr;
+  }, []);
+
+  useFrame(({ clock }) => {
+    if (reducedMotion) return;
+    const t = clock.getElapsedTime();
+    if (cloudsRef.current) {
+      cloudsRef.current.position.x = Math.sin(t * 0.08) * 1.4;
+    }
+    if (starsRef.current && mood === 'evening') {
+      const mat = starsRef.current.material as THREE.PointsMaterial;
+      mat.opacity = 0.62 + Math.sin(t * 1.4) * 0.16;
+    }
+  });
+
+  if (mood === 'evening') {
+    return (
+      <points ref={starsRef}>
+        <bufferGeometry>
+          <bufferAttribute attach="attributes-position" args={[starPositions, 3]} />
+        </bufferGeometry>
+        <pointsMaterial size={0.07} color="#eef2ff" transparent opacity={0.72} depthWrite={false} />
+      </points>
+    );
+  }
+
+  const cloudColor = mood === 'golden' ? '#ffd9b8' : '#f4f6f8';
+  return (
+    <group ref={cloudsRef} position={[0, 6.8, -11]}>
+      {[
+        [-5.2, 0.2, 0, 2.2],
+        [-3.4, 0.65, -0.4, 1.8],
+        [4.2, 0.5, -0.8, 2.4],
+        [6.1, 0.1, -0.2, 1.6],
+      ].map(([cx, cy, cz, cs], i) => (
+        <mesh key={i} position={[cx, cy, cz]} scale={[cs * 1.6, cs * 0.48, 0.6]}>
+          <sphereGeometry args={[1, 14, 10]} />
+          <meshBasicMaterial color={cloudColor} transparent opacity={0.42} depthWrite={false} />
+        </mesh>
+      ))}
+    </group>
+  );
+};
+
 // Camera controller combining cinematic opening glide, smooth GSAP transitions & free OrbitControls
 const CameraRig: React.FC<{
   activePreset: CameraPresetId;
@@ -423,6 +483,7 @@ const SceneContent: React.FC<TeaStallSceneProps> = ({
       <KitchenHelper textures={textures} reducedMotion={reducedMotion} />
 
       <AmbientDustMotes mood={lightingMood} reducedMotion={reducedMotion} />
+      <SkyAtmosphere mood={lightingMood} reducedMotion={reducedMotion} />
 
       {/* Optional interactive 3D pins shown strictly in Explore mode */}
       {exploreMode &&

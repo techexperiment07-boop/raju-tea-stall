@@ -381,7 +381,15 @@ export const RajuCharacter: React.FC<RajuCharacterProps> = ({
               <meshStandardMaterial color={skinColor} roughness={0.68} />
             </mesh>
             {/* Left hand holds receiving terracotta bhar cup while pouring! */}
-            {action === 'pour' && <BharCup position={[0, -0.24, 0.06]} scale={1.25} />}
+            {action === 'pour' && (
+              <group position={[0, -0.24, 0.06]}>
+                <BharCup position={[0, 0, 0]} scale={1.25} />
+                <mesh position={[0, 0.06, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+                  <circleGeometry args={[0.038, 16]} />
+                  <meshStandardMaterial color="#c98d56" roughness={0.18} metalness={0.08} />
+                </mesh>
+              </group>
+            )}
           </group>
         </group>
       </group>

@@ -2,51 +2,54 @@
 
 *Har Cup Mein Apnapan.*
 
-An immersive, photograph-accurate 3D web experience reconstructing the real **Raju Tea Shop** from five on-site photographs — built with React 19, TypeScript, Vite, Three.js, React Three Fiber, Drei, and GSAP.
+A full-fledged, photograph-accurate interactive 3D website reconstructing the real **Raju Tea Shop** from five on-site photographs — built with React 19, TypeScript, Vite, Three.js, React Three Fiber, Drei, and GSAP.
 
 ## Highlights
 
 - **Photograph-Guided 3D Reconstruction** (`src/scene/`)
-  - Full exterior facade with the **RAJU TEA SHOP · 9073720864** blue signboard, dark folded tarpaulin awning, three hinged sky-blue shutters, bamboo poles wrapped in instanced marigold garlands, overhead wires, neighboring context, and swaying background trees.
-  - Concrete coal-fired **chulha** with hollow firebox, flickering embers, spinning exhaust blower fan, speckled green granite counter slab, LatheGeometry weathered aluminum kettle, simmering milk-chai degchi with animated ladle, terracotta *bhar* cups, green strainer, steel tumbler, and rising steam sprites.
-  - 360° interior: orange-trimmed glass display cabinet with biscuit jars, hanging snack sachet strips, cream-and-peach patterned wallpaper, blue wooden shrine/mandir with glowing brass diya, twin LPG cylinders with black iron kadhai, dough-prep table with stainless mixing bowl and blue thermos, white buckets, beverage chiller, chest freezer, bamboo-mounted oscillating wall fan, indoor/outdoor wooden benches, sky-blue water jug, and soda crate.
+  - Exterior facade: **RAJU TEA SHOP · 9073720864** blue signboard with cleaned top teacup placard, dark folded tarpaulin awning, three hinged sky-blue shutters, bamboo poles wrapped in instanced marigold garlands, overhead wires routed cleanly above the sign, textured masonry brick stack, left stall tarp, swaying background trees, drifting morning clouds, and twinkling evening stars.
+  - Coal-fired **chulha**: recessed firebox with glowing flickering embers, ash pile, spinning exhaust blower fan, speckled green granite slab, LatheGeometry weathered aluminum kettle, simmering milk-chai degchi with animated ladle, stacked terracotta *bhar* cups, green strainer, steel tumbler, enamel mug, counter crate with calculator, and rising steam sprites.
+  - 360° interior: orange-trimmed glass display cabinet with biscuit jars, hanging snack sachet strips, cream-and-peach patterned wallpaper, blue wooden shrine/mandir with framed deity niche & glowing brass diya, twin LPG cylinders with black iron kadhai, dough-prep table with stainless mixing bowl and blue thermos, white buckets, beverage chiller, chest freezer, bamboo-mounted oscillating wall fan, swaying hanging supply bag, indoor/outdoor wooden benches, folded morning newspaper, sky-blue water jug, and soda crate.
 - **Articulated 3D Characters** (`src/scene/RajuCharacter.tsx`)
-  - Raju in his red athletic shirt with white piping and dark navy shorts with blinking eyes, subtle head tracking, and interactive `idle`, `greet`, `stir`, and `pour` animations (including a live chai pouring stream). Clicking Raju triggers a friendly greeting.
+  - Raju in his red athletic shirt with white piping and dark navy shorts with blinking eyes, gentle breathing, head tracking, and interactive `idle`, `greet`, `stir`, and `pour` animations (including a live chai pouring stream filling the receiving clay cup). Clicking Raju triggers a friendly greeting.
   - Back-kitchen helper wearing a red-and-white checkered *gamchha* kneading dough at the mixing bowl.
-- **Cinematic Opening & Controls**
-  - Smooth opening curtain reveal with GSAP camera arrival glide.
-  - Scroll-linked camera choreography across all sections: **Home**, **About Raju**, **Our Special Chai**, **Menu**, **3D Experience**, **Gallery**, **Location**, and **Contact**.
-  - Free **Explore 3D** mode with OrbitControls, 6 camera presets, Raju action controls, **Morning / Golden / Evening** lighting switcher, and non-overlapping contextual hotspot pins.
+- **Guided Virtual 3D Tour & Free Orbit Exploration**
+  - **6-Stop Guided Tour** (`Street-Side Facade → Raju → Coal Chulha → Adda Bench → Inside Looking Out → Blue Shrine & Kitchen`) with narration card, progress dots, Prev/Next, and Auto-Play controls.
+  - **Free 3D Orbit** with OrbitControls, 6 camera presets, Raju action controls, **Morning / Golden / Evening** lighting switcher, and contextual non-overlapping hotspot pins.
   - Optional procedural Web Audio API ambient soundscape (`src/utils/ambientSound.ts`).
-- **Real Photograph Gallery & Lightbox**
-  - All five original shop photographs are served from `public/photos/` with a keyboard-accessible fullscreen lightbox viewer (`src/components/Lightbox.tsx`).
+- **Editorial Website Sections**
+  - **Home** (cinematic opening curtain + arrival glide + scroll progress hairline), **About Raju** (real photos + interactive 6-card architectural breakdown jumping directly to 3D), **Our Special Chai** (interactive 3D animation triggers), **Menu** (category filter tabs + serving tags), **3D Experience**, **Gallery** (filterable real photos + Lightbox with photo counter and **View in 3D** link), **Location** (verified area reference + map placeholder), and **Contact** (`Call`, `Copy Number`, `Share`, and honest client-side SMS/copy **Inquiry Form**).
 - **Honest Business Details**
   - Only facts visible in the shop photographs are listed (signboard phone number `9073720864` and area hint *Thakur Pukur, Kolkata — 700063* noted transparently). Menu prices, founding year, daily hours, and exact street address are clearly marked pending owner confirmation.
-- **Accessibility & Performance**
-  - Respects `prefers-reduced-motion`, adaptive DPR `[1, 1.5]`, `PCFSoftShadowMap` at `1024×1024`, lightweight glossy materials (no heavy per-frame refraction passes), semantic HTML, SEO metadata, and graceful WebGL ErrorBoundary/context-loss fallback.
+- **Performance, SEO & Accessibility**
+  - Lazy-loaded 3D scene (`React.lazy` + `Suspense`) with Vite `manualChunks` code splitting (`vendor-three`, `vendor-r3f`, `vendor-gsap`, `vendor-icons`).
+  - Adaptive DPR `[1, 1.5]`, `PCFSoftShadowMap` at `1024×1024`, lightweight glossy materials, `prefers-reduced-motion` support, WebGL ErrorBoundary & context-loss fallback, `LocalBusiness` JSON-LD schema, Twitter/Open Graph tags, `robots.txt`, and PWA `manifest.webmanifest`.
 
 ## Project Structure
 
 ```text
 src/
 ├── components/
-│   └── Lightbox.tsx           # Fullscreen photo viewer with keyboard navigation
+│   ├── InquiryForm.tsx        # Client-side inquiry composer (SMS / Copy)
+│   └── Lightbox.tsx           # Fullscreen photo viewer + View in 3D link
 ├── data/
-│   └── stallData.ts           # Camera presets, hotspots, chai varieties, menu, photos, facts
+│   └── stallData.ts           # Presets, hotspots, tour stops, menu, photos, facts
 ├── scene/
-│   ├── ChaiCounter.tsx        # Coal chulha, blower fan, degchi, kettle, bhar cups, steam
+│   ├── ChaiCounter.tsx        # Coal chulha, blower, degchi, kettle, bhar stacks, steam
 │   ├── RajuCharacter.tsx      # Articulated 3D Raju + kitchen helper
-│   ├── ShopArchitecture.tsx   # Signboard, tarp, shutters, bamboo, garlands, street context
-│   ├── ShopInterior.tsx       # Cabinet, sachets, blue shrine, LPG/kadhai, benches, crate
-│   ├── TeaStallScene.tsx      # Lighting moods, Environment, dust motes, CameraRig, fallback
+│   ├── ShopArchitecture.tsx   # Signboard, tarp, shutters, bamboo, garlands, context
+│   ├── ShopInterior.tsx       # Cabinet, shrine, LPG/kadhai, benches, newspaper, crate
+│   ├── TeaStallScene.tsx      # Lighting moods, clouds/stars, CameraRig, fallback
 │   └── textures.ts            # High-res procedural PBR CanvasTexture generators
 ├── utils/
 │   └── ambientSound.ts        # Optional Web Audio ambient soundscape
-├── App.tsx                    # Navigation, sections, Explore HUD, lightbox, toasts
-├── index.css                  # Editorial CSS design system & responsive breakpoints
+├── App.tsx                    # Header, scroll bar, sections, Tour/Explore HUD
+├── index.css                  # Editorial CSS design system & responsive layouts
 └── main.tsx
 public/
 ├── favicon.svg                # Custom teacup icon
+├── manifest.webmanifest       # PWA manifest
+├── robots.txt
 └── photos/                    # Five real reference photographs of Raju Tea Stall
 ```
 
@@ -55,14 +58,11 @@ public/
 ```bash
 npm install
 npm run dev      # Start local Vite dev server
-npm run lint     # Run oxlint
-npm run build    # Type-check with tsc -b and build dist/
+npm run lint     # Run oxlint (0 errors, 0 warnings)
+npm run build    # Type-check with tsc -b and build code-split dist/
 npm run preview  # Preview production build
 ```
 
 ## Updating Placeholders
 
-Edit `src/data/stallData.ts` to fill in:
-- Confirmed menu items and prices (`MENU_CATEGORIES`)
-- Exact street address, Google Maps pin, and opening hours (`SHOP_FACTS` & Location section in `src/App.tsx`)
-- Founding year and Raju's story (`src/App.tsx`)
+Edit `src/data/stallData.ts` to fill in confirmed menu items/prices (`MENU_CATEGORIES`), exact street address, Google Maps pin, and opening hours (`SHOP_FACTS` & Location section in `src/App.tsx`).

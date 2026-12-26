@@ -185,6 +185,33 @@ const LpgCylinder: React.FC<{ position: [number, number, number] }> = ({ positio
   </group>
 );
 
+// Translucent plastic supply bag hanging from the interior bamboo pole
+const HangingSupplyBag: React.FC<{
+  position: [number, number, number];
+  reducedMotion: boolean;
+}> = ({ position, reducedMotion }) => {
+  const bagRef = useRef<THREE.Group>(null);
+  useFrame(({ clock }) => {
+    if (reducedMotion || !bagRef.current) return;
+    const t = clock.getElapsedTime();
+    bagRef.current.rotation.z = Math.sin(t * 0.95) * 0.055;
+    bagRef.current.rotation.x = Math.cos(t * 0.72) * 0.03;
+  });
+
+  return (
+    <group ref={bagRef} position={position}>
+      <mesh position={[0, -0.05, 0]}>
+        <cylinderGeometry args={[0.008, 0.02, 0.1, 6]} />
+        <meshStandardMaterial color="#e6e4de" transparent opacity={0.62} roughness={0.48} />
+      </mesh>
+      <mesh position={[0, -0.2, 0]} scale={[0.92, 1.15, 0.65]} castShadow>
+        <dodecahedronGeometry args={[0.11, 1]} />
+        <meshStandardMaterial color="#ece9e2" transparent opacity={0.76} roughness={0.42} />
+      </mesh>
+    </group>
+  );
+};
+
 export const ShopInterior: React.FC<ShopInteriorProps> = ({ textures, reducedMotion }) => {
   return (
     <group name="shop-interior">
@@ -455,6 +482,9 @@ export const ShopInterior: React.FC<ShopInteriorProps> = ({ textures, reducedMot
       {/* Wall-mounted oscillating electric fan strapped to bamboo pole */}
       <WallFan position={[0.76, 1.88, -0.78]} rotation={[0, -0.82, 0]} reducedMotion={reducedMotion} />
 
+      {/* Hanging translucent supply bag strapped to bamboo pole (seen in IMG_20261204_084250!) */}
+      <HangingSupplyBag position={[0.72, 1.48, -0.7]} reducedMotion={reducedMotion} />
+
       {/* =================================================================
           RIGHT BAY — Vibrant Orange Lower Snack Counter & Street Adda Bench
          ================================================================= */}
@@ -504,6 +534,22 @@ export const ShopInterior: React.FC<ShopInteriorProps> = ({ textures, reducedMot
         width={0.34}
         textures={textures}
       />
+
+      {/* Folded morning newspaper resting on outdoor bench (homage to morning adda readers!) */}
+      <group position={[1.12, 0.468, 0.92]} rotation={[0, 0.34, 0]}>
+        <mesh castShadow receiveShadow>
+          <boxGeometry args={[0.21, 0.014, 0.28]} />
+          <meshStandardMaterial color="#dfd8c8" roughness={0.92} />
+        </mesh>
+        <mesh position={[0, 0.008, -0.04]} rotation={[-Math.PI / 2, 0, 0]}>
+          <planeGeometry args={[0.17, 0.05]} />
+          <meshStandardMaterial color="#8c3b32" roughness={0.88} />
+        </mesh>
+        <mesh position={[0, 0.008, 0.04]} rotation={[-Math.PI / 2, 0, 0]}>
+          <planeGeometry args={[0.17, 0.08]} />
+          <meshStandardMaterial color="#58544e" roughness={0.9} />
+        </mesh>
+      </group>
 
       {/* Bright sky-blue plastic water jug sitting on outdoor wooden bench */}
       <group position={[1.24, 0.46, 1.46]}>

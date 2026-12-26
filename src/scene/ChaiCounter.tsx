@@ -511,6 +511,26 @@ export const ChaiCounter: React.FC<ChaiCounterProps> = ({
       <BharCup position={[-1.71, 0.853, 0.18]} />
       <BharCup position={[-1.56, 0.853, -0.08]} scale={0.92} />
       <BharCup position={[-1.92, 0.853, 0.04]} scale={0.95} />
+      {/* Mini nested stack of bhar cups ready for morning rush */}
+      <BharCup position={[-2.06, 0.853, -0.14]} scale={0.92} />
+      <BharCup position={[-2.06, 0.892, -0.14]} scale={0.92} />
+      <BharCup position={[-2.06, 0.931, -0.14]} scale={0.92} />
+
+      {/* Grey plastic crate tucked behind left counter holding small shop calculator */}
+      <group position={[-1.88, 0.42, -0.62]}>
+        <mesh castShadow receiveShadow>
+          <boxGeometry args={[0.42, 0.24, 0.3]} />
+          <meshStandardMaterial color="#484b4f" roughness={0.78} />
+        </mesh>
+        <mesh position={[0.04, 0.13, 0.04]} rotation={[-0.25, 0.18, 0]} castShadow>
+          <boxGeometry args={[0.13, 0.018, 0.17]} />
+          <meshStandardMaterial color="#2c2e33" roughness={0.48} />
+        </mesh>
+        <mesh position={[0.04, 0.142, 0.0]} rotation={[-Math.PI / 2 - 0.25, 0, 0.18]}>
+          <planeGeometry args={[0.095, 0.036]} />
+          <meshStandardMaterial color="#7e9478" roughness={0.35} />
+        </mesh>
+      </group>
     </group>
   );
 };

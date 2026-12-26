@@ -1,12 +1,13 @@
 import React, { useEffect } from 'react';
-import { ChevronLeft, ChevronRight, X } from 'lucide-react';
-import type { GalleryPhoto } from '../data/stallData';
+import { ChevronLeft, ChevronRight, Compass, X } from 'lucide-react';
+import type { CameraPresetId, GalleryPhoto } from '../data/stallData';
 
 interface LightboxProps {
   photos: GalleryPhoto[];
   index: number;
   onClose: () => void;
   onChangeIndex: (next: number) => void;
+  onInspectIn3D: (preset: CameraPresetId) => void;
 }
 
 export const Lightbox: React.FC<LightboxProps> = ({
@@ -14,6 +15,7 @@ export const Lightbox: React.FC<LightboxProps> = ({
   index,
   onClose,
   onChangeIndex,
+  onInspectIn3D,
 }) => {
   const photo = photos[index];
 
@@ -43,6 +45,9 @@ export const Lightbox: React.FC<LightboxProps> = ({
     >
       <div className="lightbox-dialog" onClick={(e) => e.stopPropagation()}>
         <div className="lightbox-img-wrap">
+          <span className="lightbox-counter">
+            {index + 1} / {photos.length}
+          </span>
           <img src={photo.src} alt={photo.title} />
         </div>
         <div className="lightbox-footer">
@@ -51,6 +56,17 @@ export const Lightbox: React.FC<LightboxProps> = ({
             <p>{photo.caption}</p>
           </div>
           <div className="lightbox-controls">
+            <button
+              type="button"
+              className="btn-secondary lightbox-3d-btn"
+              onClick={() => {
+                onClose();
+                onInspectIn3D(photo.cameraPreset);
+              }}
+            >
+              <Compass size={15} />
+              <span>View in 3D</span>
+            </button>
             <button
               type="button"
               className="icon-btn"

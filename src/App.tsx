@@ -1,7 +1,9 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowDown,
   Check,
+  ChevronLeft,
+  ChevronRight,
   Clock,
   Compass,
   Copy,
@@ -10,8 +12,11 @@ import {
   MapPin,
   Menu,
   Moon,
+  Pause,
   Phone,
+  Play,
   QrCode,
+  Share2,
   Sparkles,
   Sun,
   Sunset,
@@ -19,19 +24,26 @@ import {
   VolumeX,
   X,
 } from 'lucide-react';
-import { TeaStallScene } from './scene/TeaStallScene';
 import { Lightbox } from './components/Lightbox';
+import { InquiryForm } from './components/InquiryForm';
 import { ambientSound } from './utils/ambientSound';
 import {
+  ARCHITECTURAL_DETAILS,
   CAMERA_PRESETS,
   CHAI_VARIETIES,
   GALLERY_PHOTOS,
   MENU_CATEGORIES,
   SHOP_FACTS,
+  TOUR_STOPS,
   type CameraPresetId,
+  type GalleryCategory,
   type LightingMood,
   type RajuAction,
 } from './data/stallData';
+
+const TeaStallScene = lazy(() =>
+  import('./scene/TeaStallScene').then((m) => ({ default: m.TeaStallScene }))
+);
 
 const NAV_ITEMS = [
   { id: 'home', label: 'Home' },
@@ -61,6 +73,8 @@ const RAJU_GREETINGS = [
   'Chai bilkul ready hai, aaram se baithiye!',
 ];
 
+type MenuFilter = 'all' | 'chai' | 'snacks' | 'cold';
+
 export function App() {
   const [sceneReady, setSceneReady] = useState(false);
   const [curtainOpen, setCurtainOpen] = useState(false);
@@ -69,11 +83,17 @@ export function App() {
   const [lightingMood, setLightingMood] = useState<LightingMood>('morning');
   const [rajuAction, setRajuAction] = useState<RajuAction>('idle');
   const [exploreMode, setExploreMode] = useState(false);
+  const [tourActive, setTourActive] = useState(false);
+  const [tourIndex, setTourIndex] = useState(0);
+  const [tourAutoPlay, setTourAutoPlay] = useState(false);
   const [showHotspots, setShowHotspots] = useState(true);
   const [soundEnabled, setSoundEnabled] = useState(false);
   const [scrolled, setScrolled] = useState(false);
+  const [scrollProgress, setScrollProgress] = useState(0);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [lightboxIdx, setLightboxIdx] = useState<number | null>(null);
+  const [galleryFilter, setGalleryFilter] = useState<GalleryCategory>('all');
+  const [menuFilter, setMenuFilter] = useState<MenuFilter>('all');
   const [selectedChaiId, setSelectedChaiId] = useState(CHAI_VARIETIES[0].id);
   const [copiedPhone, setCopiedPhone] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
@@ -99,19 +119,25 @@ export function App() {
     return () => window.clearTimeout(t);
   }, [sceneReady]);
 
-  // Header blur on scroll
+  // Header blur + scroll progress hairline
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 40);
+    const onScroll = () => {
+      const y = window.scrollY;
+      setScrolled(y > 40);
+      const max = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+      setScrollProgress(Math.min(100, Math.max(0, (y / max) * 100)));
+    };
     window.addEventListener('scroll', onScroll, { passive: true });
+    onScroll();
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
 
-  // Scroll-linked camera choreography (only when NOT in free Explore mode)
+  // Scroll-linked camera choreography (only when NOT in free Explore/Tour mode)
   useEffect(() => {
     const ids = NAV_ITEMS.map((n) => n.id);
     const observer = new IntersectionObserver(
       (entries) => {
-        if (exploreMode) return;
+        if (exploreMode || tourActive) return;
         const visible = entries
           .filter((e) => e.isIntersecting)
           .sort((a, b) => b.intersectionRatio - a.intersectionRatio);
@@ -130,7 +156,22 @@ export function App() {
       if (el) observer.observe(el);
     });
     return () => observer.disconnect();
-  }, [exploreMode]);
+  }, [exploreMode, tourActive]);
+
+  // Guided Virtual 3D Tour auto-advance timer
+  useEffect(() => {
+    if (!tourActive || !tourAutoPlay) return;
+    const id = window.setInterval(() => {
+      setTourIndex((prev) => {
+        const next = (prev + 1) % TOUR_STOPS.length;
+        const stop = TOUR_STOPS[next];
+        setActivePreset(stop.preset);
+        setRajuAction(stop.action);
+        return next;
+      });
+    }, 5200);
+    return () => window.clearInterval(id);
+  }, [tourActive, tourAutoPlay]);
 
   const showToast = useCallback((message: string) => {
     setToast(message);
@@ -161,17 +202,42 @@ export function App() {
     const order: LightingMood[] = ['morning', 'golden', 'evening'];
     const next = order[(order.indexOf(lightingMood) + 1) % order.length];
     setLightingMood(next);
+    showToast(`Lighting: ${next === 'morning' ? 'Kolkata Morning' : next === 'golden' ? 'Golden Hour' : 'Warm Evening'}`);
   };
 
   const enterExploreMode = (preset?: CameraPresetId) => {
+    setTourActive(false);
+    setTourAutoPlay(false);
     if (preset) setActivePreset(preset);
     setExploreMode(true);
     setMobileMenuOpen(false);
     showToast('Drag to orbit · Scroll to zoom · Click Raju to say hello');
   };
 
+  const startGuidedTour = () => {
+    const first = TOUR_STOPS[0];
+    setExploreMode(true);
+    setTourActive(true);
+    setTourIndex(0);
+    setTourAutoPlay(false);
+    setActivePreset(first.preset);
+    setRajuAction(first.action);
+    setMobileMenuOpen(false);
+  };
+
+  const goToTourStop = (nextIdx: number) => {
+    const wrapped = (nextIdx + TOUR_STOPS.length) % TOUR_STOPS.length;
+    const stop = TOUR_STOPS[wrapped];
+    setTourIndex(wrapped);
+    setActivePreset(stop.preset);
+    setRajuAction(stop.action);
+    ambientSound.playChime();
+  };
+
   const exitExploreMode = () => {
     setExploreMode(false);
+    setTourActive(false);
+    setTourAutoPlay(false);
     if (window.scrollY < 320) {
       setActiveSection('home');
       setActivePreset('hero');
@@ -191,14 +257,62 @@ export function App() {
     }
   };
 
+  const handleShareSite = async () => {
+    const url = window.location.href;
+    if (navigator.share) {
+      try {
+        await navigator.share({
+          title: 'Raju Tea Stall — Har Cup Mein Apnapan',
+          text: 'Explore the real Raju Tea Stall in interactive 3D!',
+          url,
+        });
+        return;
+      } catch {
+        // User cancelled or share failed — fall back to copy
+      }
+    }
+    try {
+      await navigator.clipboard.writeText(url);
+      showToast('Website link copied to clipboard.');
+    } catch {
+      showToast('Copy the address bar URL to share this stall.');
+    }
+  };
+
   const handleSceneReady = useCallback(() => setSceneReady(true), []);
 
+  const filteredMenu = useMemo(
+    () =>
+      menuFilter === 'all'
+        ? MENU_CATEGORIES
+        : MENU_CATEGORIES.filter((cat) => cat.id === menuFilter),
+    [menuFilter]
+  );
+
+  const filteredGallery = useMemo(
+    () =>
+      galleryFilter === 'all'
+        ? GALLERY_PHOTOS
+        : GALLERY_PHOTOS.filter((p) => p.category === galleryFilter),
+    [galleryFilter]
+  );
+
+  const activeTourStop = TOUR_STOPS[tourIndex];
   const MoodIcon = lightingMood === 'morning' ? Sun : lightingMood === 'golden' ? Sunset : Moon;
   const moodLabel =
     lightingMood === 'morning' ? 'Morning' : lightingMood === 'golden' ? 'Golden' : 'Evening';
 
   return (
     <>
+      {/* Ultra-thin scroll progress bar */}
+      {!exploreMode && (
+        <div
+          className="scroll-progress-bar"
+          style={{ width: `${scrollProgress}%` }}
+          aria-hidden="true"
+        />
+      )}
+
       {/* Accessible Skip Link */}
       <a href="#about" className="sr-only">
         Skip to story and menu
@@ -213,22 +327,33 @@ export function App() {
         <div className="curtain-sub">Har Cup Mein Apnapan</div>
       </div>
 
-      {/* Persistent Live 3D World Canvas */}
+      {/* Persistent Lazy-Loaded Live 3D World Canvas */}
       <div
         className={`scene-viewport ${exploreMode ? 'interactive' : ''}`}
         aria-label="Interactive 3D reconstruction of Raju Tea Stall"
       >
-        <TeaStallScene
-          activePreset={activePreset}
-          lightingMood={lightingMood}
-          rajuAction={rajuAction}
-          exploreMode={exploreMode}
-          showHotspots={showHotspots}
-          reducedMotion={reducedMotion}
-          onSelectPreset={(id) => setActivePreset(id)}
-          onRajuGreet={handleRajuGreet}
-          onSceneReady={handleSceneReady}
-        />
+        <Suspense
+          fallback={
+            <div className="webgl-fallback">
+              <img
+                src="/photos/shop-exterior.jpg"
+                alt="Real exterior photograph of Raju Tea Stall"
+              />
+            </div>
+          }
+        >
+          <TeaStallScene
+            activePreset={activePreset}
+            lightingMood={lightingMood}
+            rajuAction={rajuAction}
+            exploreMode={exploreMode}
+            showHotspots={showHotspots && !tourActive}
+            reducedMotion={reducedMotion}
+            onSelectPreset={(id) => setActivePreset(id)}
+            onRajuGreet={handleRajuGreet}
+            onSceneReady={handleSceneReady}
+          />
+        </Suspense>
       </div>
 
       {/* Atmospheric Readability Vignette Scrim */}
@@ -253,8 +378,12 @@ export function App() {
               key={item.id}
               href={`#${item.id}`}
               className={`nav-link ${activeSection === item.id && !exploreMode ? 'active' : ''}`}
+              aria-current={activeSection === item.id && !exploreMode ? 'true' : undefined}
               onClick={() => {
-                if (exploreMode) setExploreMode(false);
+                if (exploreMode) {
+                  setExploreMode(false);
+                  setTourActive(false);
+                }
               }}
             >
               {item.label}
@@ -310,7 +439,10 @@ export function App() {
               href={`#${item.id}`}
               onClick={() => {
                 setMobileMenuOpen(false);
-                if (exploreMode) setExploreMode(false);
+                if (exploreMode) {
+                  setExploreMode(false);
+                  setTourActive(false);
+                }
               }}
             >
               {item.label}
@@ -319,78 +451,149 @@ export function App() {
         </nav>
       )}
 
-      {/* Fullscreen Interactive 3D Exploration HUD */}
+      {/* Fullscreen Interactive 3D Exploration & Guided Tour HUD */}
       {exploreMode && (
         <div className="explore-hud" aria-label="3D exploration controls">
           <div className="explore-top-row">
             <div className="explore-hint">
               <Compass size={15} />
-              <span>Drag to orbit · Scroll / pinch to zoom · Click Raju to greet</span>
+              <span>
+                {tourActive
+                  ? 'Guided Virtual Tour · Use Next/Prev or switch to free orbit anytime'
+                  : 'Drag to orbit · Scroll / pinch to zoom · Click Raju to greet'}
+              </span>
             </div>
-            <button type="button" className="explore-exit-btn" onClick={exitExploreMode}>
-              <X size={16} />
-              <span>Back to Page</span>
-            </button>
-          </div>
-
-          <div className="explore-dock">
-            <div className="dock-row">
-              <span className="dock-label">View</span>
-              {(Object.keys(CAMERA_PRESETS) as CameraPresetId[]).map((id) => (
-                <button
-                  key={id}
-                  type="button"
-                  className={`dock-btn ${activePreset === id ? 'active' : ''}`}
-                  onClick={() => setActivePreset(id)}
-                >
-                  {CAMERA_PRESETS[id].label}
-                </button>
-              ))}
-            </div>
-            <div className="dock-row">
-              <span className="dock-label">Raju</span>
-              {(['idle', 'greet', 'stir', 'pour'] as RajuAction[]).map((act) => (
-                <button
-                  key={act}
-                  type="button"
-                  className={`dock-btn ${rajuAction === act ? 'active' : ''}`}
-                  onClick={() => {
-                    setRajuAction(act);
-                    if (act === 'greet') handleRajuGreet();
-                    if (act === 'pour') showToast('Raju is pouring fresh steaming chai!');
-                  }}
-                >
-                  {act === 'idle'
-                    ? 'Standing'
-                    : act === 'greet'
-                    ? 'Greet'
-                    : act === 'stir'
-                    ? 'Stir Chai'
-                    : 'Pour Chai'}
-                </button>
-              ))}
-              <span className="dock-divider" aria-hidden="true" />
-              <span className="dock-label">Light</span>
-              {(['morning', 'golden', 'evening'] as LightingMood[]).map((m) => (
-                <button
-                  key={m}
-                  type="button"
-                  className={`dock-btn ${lightingMood === m ? 'active' : ''}`}
-                  onClick={() => setLightingMood(m)}
-                >
-                  {m === 'morning' ? 'Morning' : m === 'golden' ? 'Golden' : 'Evening'}
-                </button>
-              ))}
-              <span className="dock-divider" aria-hidden="true" />
+            <div className="explore-top-actions">
               <button
                 type="button"
-                className={`dock-btn ${showHotspots ? 'active' : ''}`}
-                onClick={() => setShowHotspots((v) => !v)}
+                className="btn-secondary hud-tour-toggle"
+                onClick={() => {
+                  if (tourActive) {
+                    setTourActive(false);
+                    setTourAutoPlay(false);
+                  } else {
+                    startGuidedTour();
+                  }
+                }}
               >
-                {showHotspots ? <Eye size={13} /> : <EyeOff size={13} />} Pins
+                {tourActive ? <Compass size={15} /> : <Play size={14} />}
+                <span>{tourActive ? 'Free Orbit' : 'Guided Tour'}</span>
+              </button>
+              <button type="button" className="explore-exit-btn" onClick={exitExploreMode}>
+                <X size={16} />
+                <span>Back to Page</span>
               </button>
             </div>
           </div>
+
+          {tourActive ? (
+            <div className="tour-card" role="region" aria-label="Guided 3D tour narration">
+              <div className="tour-card-top">
+                <span className="eyebrow" style={{ marginBottom: 0 }}>
+                  Stop {activeTourStop.step}
+                </span>
+                <div className="tour-progress-dots" aria-hidden="true">
+                  {TOUR_STOPS.map((stop, idx) => (
+                    <button
+                      key={stop.id}
+                      type="button"
+                      className={`tour-dot ${idx === tourIndex ? 'active' : ''}`}
+                      aria-label={`Go to ${stop.title}`}
+                      onClick={() => goToTourStop(idx)}
+                    />
+                  ))}
+                </div>
+              </div>
+              <h3>{activeTourStop.title}</h3>
+              <p className="tour-subtitle">{activeTourStop.subtitle}</p>
+              <p className="tour-desc">{activeTourStop.description}</p>
+              <div className="tour-controls">
+                <button
+                  type="button"
+                  className="icon-btn"
+                  aria-label="Previous tour stop"
+                  onClick={() => goToTourStop(tourIndex - 1)}
+                >
+                  <ChevronLeft size={16} />
+                </button>
+                <button
+                  type="button"
+                  className={`dock-btn ${tourAutoPlay ? 'active' : ''}`}
+                  onClick={() => setTourAutoPlay((v) => !v)}
+                >
+                  {tourAutoPlay ? <Pause size={13} /> : <Play size={13} />}
+                  <span>{tourAutoPlay ? 'Pause' : 'Auto-Play'}</span>
+                </button>
+                <button
+                  type="button"
+                  className="btn-primary tour-next-btn"
+                  onClick={() => goToTourStop(tourIndex + 1)}
+                >
+                  <span>Next Stop</span>
+                  <ChevronRight size={15} />
+                </button>
+              </div>
+            </div>
+          ) : (
+            <div className="explore-dock">
+              <div className="dock-row">
+                <span className="dock-label">View</span>
+                {(Object.keys(CAMERA_PRESETS) as CameraPresetId[]).map((id) => (
+                  <button
+                    key={id}
+                    type="button"
+                    className={`dock-btn ${activePreset === id ? 'active' : ''}`}
+                    onClick={() => setActivePreset(id)}
+                  >
+                    {CAMERA_PRESETS[id].label}
+                  </button>
+                ))}
+              </div>
+              <div className="dock-row">
+                <span className="dock-label">Raju</span>
+                {(['idle', 'greet', 'stir', 'pour'] as RajuAction[]).map((act) => (
+                  <button
+                    key={act}
+                    type="button"
+                    className={`dock-btn ${rajuAction === act ? 'active' : ''}`}
+                    onClick={() => {
+                      setRajuAction(act);
+                      if (act === 'greet') handleRajuGreet();
+                      if (act === 'pour') showToast('Raju is pouring fresh steaming chai!');
+                    }}
+                  >
+                    {act === 'idle'
+                      ? 'Standing'
+                      : act === 'greet'
+                      ? 'Greet'
+                      : act === 'stir'
+                      ? 'Stir Chai'
+                      : 'Pour Chai'}
+                  </button>
+                ))}
+                <span className="dock-divider" aria-hidden="true" />
+                <span className="dock-label">Light</span>
+                {(['morning', 'golden', 'evening'] as LightingMood[]).map((m) => (
+                  <button
+                    key={m}
+                    type="button"
+                    className={`dock-btn ${lightingMood === m ? 'active' : ''}`}
+                    onClick={() => setLightingMood(m)}
+                  >
+                    {m === 'morning' ? 'Morning' : m === 'golden' ? 'Golden' : 'Evening'}
+                  </button>
+                ))}
+                <span className="dock-divider" aria-hidden="true" />
+                <button
+                  type="button"
+                  className={`dock-btn ${showHotspots ? 'active' : ''}`}
+                  onClick={() => setShowHotspots((v) => !v)}
+                >
+                  {showHotspots ? <Eye size={13} /> : <EyeOff size={13} />} Pins
+                </button>
+              </div>
+            </div>
+          )}
         </div>
       )}
 
@@ -413,9 +616,15 @@ export function App() {
                   <Compass size={18} />
                   <span>Explore Our Tea Stall</span>
                 </button>
-                <a href="#chai" className="btn-secondary">
-                  <span>See the Chai Counter</span>
-                </a>
+                <button
+                  type="button"
+                  className="btn-secondary"
+                  id="hero-tour-cta"
+                  onClick={startGuidedTour}
+                >
+                  <Play size={15} />
+                  <span>Take Guided Tour</span>
+                </button>
               </div>
             </div>
 
@@ -434,69 +643,93 @@ export function App() {
 
         {/* 2. ABOUT RAJU */}
         <section id="about" className="page-section about-section">
-          <div className="section-inner about-grid">
-            <div className="glass-panel about-copy">
-              <span className="eyebrow">About Raju</span>
-              <h2 className="section-title">A real neighborhood stall, remembered in every detail.</h2>
-              <p>
-                Step beneath the blue hinged shutters and marigold-wrapped bamboo poles of{' '}
-                <strong>Raju Tea Shop</strong>. Every surface you see in our 3D scene comes straight from
-                the morning photographs: the coal-fired concrete chulha boosted by its spinning blower
-                fan, the speckled green granite slab, the weathered aluminum kettle, and the warm
-                patterned back wall watched over by the blue wooden shrine.
-              </p>
-              <p>
-                Rather than replacing a genuine street tea stall with a generic café, this digital
-                experience honors the quiet honesty of Kolkata’s daily chai ritual — where neighbors
-                pause over morning newspapers, clay bhar cups, and unhurried conversation.
-              </p>
+          <div className="section-inner">
+            <div className="about-grid">
+              <div className="glass-panel about-copy">
+                <span className="eyebrow">About Raju</span>
+                <h2 className="section-title">A real neighborhood stall, remembered in every detail.</h2>
+                <p>
+                  Step beneath the blue hinged shutters and marigold-wrapped bamboo poles of{' '}
+                  <strong>Raju Tea Shop</strong>. Every surface you see in our 3D scene comes straight from
+                  the morning photographs: the coal-fired concrete chulha boosted by its spinning blower
+                  fan, the speckled green granite slab, the weathered aluminum kettle, and the warm
+                  patterned back wall watched over by the blue wooden shrine.
+                </p>
+                <p>
+                  Rather than replacing a genuine street tea stall with a generic café, this digital
+                  experience honors the quiet honesty of Kolkata’s daily chai ritual — where neighbors
+                  pause over morning newspapers, clay bhar cups, and unhurried conversation.
+                </p>
 
-              <div className="honest-note">
-                <strong>Owner details pending:</strong> Founding year, Raju’s full personal story, and
-                daily stall timings are intentionally left as placeholders so nothing is invented. Share
-                those details anytime to publish them here.
+                <div className="honest-note">
+                  <strong>Owner details pending:</strong> Founding year, Raju’s full personal story, and
+                  daily stall timings are intentionally left as placeholders so nothing is invented. Share
+                  those details anytime to publish them here.
+                </div>
+
+                <div className="about-details">
+                  <div className="detail-item">
+                    <span>Signboard Name</span>
+                    <strong>{SHOP_FACTS.signboardName}</strong>
+                  </div>
+                  <div className="detail-item">
+                    <span>Stall Phone</span>
+                    <strong>{SHOP_FACTS.phoneDisplay}</strong>
+                  </div>
+                  <div className="detail-item">
+                    <span>Opening Story</span>
+                    <strong>[Year to be added]</strong>
+                  </div>
+                </div>
               </div>
 
-              <div className="about-details">
-                <div className="detail-item">
-                  <span>Signboard Name</span>
-                  <strong>{SHOP_FACTS.signboardName}</strong>
-                </div>
-                <div className="detail-item">
-                  <span>Stall Phone</span>
-                  <strong>{SHOP_FACTS.phoneDisplay}</strong>
-                </div>
-                <div className="detail-item">
-                  <span>Opening Story</span>
-                  <strong>[Year to be added]</strong>
-                </div>
+              <div className="about-photos">
+                <figure
+                  className="photo-frame tall"
+                  onClick={() => setLightboxIdx(1)}
+                  role="button"
+                  tabIndex={0}
+                  onKeyDown={(e) => e.key === 'Enter' && setLightboxIdx(1)}
+                >
+                  <img
+                    src="/photos/raju-brewing.jpg"
+                    alt="Raju brewing fresh milk chai at the steaming pot"
+                  />
+                  <figcaption>Raju at the steaming degchi (Real photograph)</figcaption>
+                </figure>
+                <figure
+                  className="photo-frame wide"
+                  onClick={() => setLightboxIdx(2)}
+                  role="button"
+                  tabIndex={0}
+                  onKeyDown={(e) => e.key === 'Enter' && setLightboxIdx(2)}
+                >
+                  <img
+                    src="/photos/shop-interior-street.jpg"
+                    alt="Inside Raju Tea Stall looking out toward the sunlit street"
+                  />
+                  <figcaption>Inside looking out to the street</figcaption>
+                </figure>
               </div>
             </div>
 
-            <div className="about-photos">
-              <figure
-                className="photo-frame tall"
-                onClick={() => setLightboxIdx(1)}
-                role="button"
-                tabIndex={0}
-                onKeyDown={(e) => e.key === 'Enter' && setLightboxIdx(1)}
-              >
-                <img src="/photos/raju-brewing.jpg" alt="Raju brewing fresh milk chai at the steaming pot" />
-                <figcaption>Raju at the steaming degchi (Real photograph)</figcaption>
-              </figure>
-              <figure
-                className="photo-frame wide"
-                onClick={() => setLightboxIdx(2)}
-                role="button"
-                tabIndex={0}
-                onKeyDown={(e) => e.key === 'Enter' && setLightboxIdx(2)}
-              >
-                <img
-                  src="/photos/shop-interior-street.jpg"
-                  alt="Inside Raju Tea Stall looking out toward the sunlit street"
-                />
-                <figcaption>Inside looking out to the street</figcaption>
-              </figure>
+            {/* Interactive Photograph-to-3D Architectural Breakdown */}
+            <div className="arch-breakdown">
+              <span className="eyebrow">Reconstructed from the Photos</span>
+              <div className="arch-grid">
+                {ARCHITECTURAL_DETAILS.map((item) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    className="arch-card"
+                    onClick={() => enterExploreMode(item.preset)}
+                  >
+                    <strong>{item.label}</strong>
+                    <p>{item.note}</p>
+                    <span className="arch-link">Inspect in 3D →</span>
+                  </button>
+                ))}
+              </div>
             </div>
           </div>
         </section>
@@ -533,10 +766,12 @@ export function App() {
                     key={chai.id}
                     type="button"
                     className={`chai-card ${isActive ? 'active' : ''}`}
+                    aria-pressed={isActive}
                     onClick={() => {
                       setSelectedChaiId(chai.id);
                       setRajuAction(chai.action);
                       setActivePreset(chai.camera);
+                      ambientSound.playChime();
                       if (chai.action === 'pour') showToast('Raju is pouring fresh steaming chai!');
                       if (chai.action === 'stir') showToast('Raju is stirring the simmering milk pot.');
                     }}
@@ -568,6 +803,27 @@ export function App() {
                 Only items visibly present at the stall are listed below. Prices and exact daily
                 specials are intentionally marked as pending confirmation so nothing is fabricated.
               </p>
+
+              <div className="filter-bar" role="tablist" aria-label="Filter menu categories">
+                {[
+                  { id: 'all', label: 'All Items' },
+                  { id: 'chai', label: 'Hot Chai' },
+                  { id: 'snacks', label: 'Snacks & Biscuits' },
+                  { id: 'cold', label: 'Cold Drinks' },
+                ].map((tab) => (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={menuFilter === tab.id}
+                    className={`preset-chip ${menuFilter === tab.id ? 'active' : ''}`}
+                    onClick={() => setMenuFilter(tab.id as MenuFilter)}
+                  >
+                    {tab.label}
+                  </button>
+                ))}
+              </div>
+
               <div className="honest-note">
                 <strong>Update needed:</strong> Share the current price list (per glass, per bhar,
                 special chai varieties, and morning snacks) to replace the placeholders cleanly.
@@ -575,13 +831,16 @@ export function App() {
             </div>
 
             <div className="glass-panel menu-board">
-              {MENU_CATEGORIES.map((category) => (
-                <div key={category.title} className="menu-category">
+              {filteredMenu.map((category) => (
+                <div key={category.id} className="menu-category">
                   <h3 className="menu-category-title">{category.title}</h3>
                   {category.items.map((item) => (
                     <div key={item.name} className="menu-row">
                       <div>
-                        <span className="menu-item-name">{item.name}</span>
+                        <div className="menu-item-top">
+                          <span className="menu-item-name">{item.name}</span>
+                          <span className="serve-tag">{item.serve}</span>
+                        </div>
                         <span className="menu-item-note">{item.note}</span>
                       </div>
                       <span className="menu-item-price">{item.price}</span>
@@ -602,7 +861,7 @@ export function App() {
               <p className="section-lead">
                 Switch from the exterior signboard to the steaming coal chulha, peek behind Raju into
                 the blue shrine and snack kitchen, or change the light from crisp Kolkata morning to
-                warm glowing evening.
+                warm starry evening.
               </p>
 
               <div className="experience-controls-preview">
@@ -618,14 +877,20 @@ export function App() {
                 ))}
               </div>
 
-              <button
-                type="button"
-                className="btn-primary"
-                onClick={() => enterExploreMode('hero')}
-              >
-                <Compass size={18} />
-                <span>Enter Full 3D Exploration</span>
-              </button>
+              <div className="hero-actions">
+                <button
+                  type="button"
+                  className="btn-primary"
+                  onClick={() => enterExploreMode('hero')}
+                >
+                  <Compass size={18} />
+                  <span>Enter Free 3D Orbit</span>
+                </button>
+                <button type="button" className="btn-secondary" onClick={startGuidedTour}>
+                  <Play size={15} />
+                  <span>Guided 6-Stop Tour</span>
+                </button>
+              </div>
             </div>
           </div>
         </section>
@@ -633,28 +898,56 @@ export function App() {
         {/* 6. GALLERY (All 5 Real Shop Photographs) */}
         <section id="gallery" className="page-section gallery-section">
           <div className="section-inner">
-            <span className="eyebrow">Real Shop Gallery</span>
-            <h2 className="section-title">The five photographs behind our 3D world.</h2>
-            <p className="section-lead">
-              Click any real photograph to inspect it full screen alongside how it guided the 3D
-              architecture, lighting, and interior reconstruction.
-            </p>
+            <div className="gallery-top-row">
+              <div>
+                <span className="eyebrow">Real Shop Gallery</span>
+                <h2 className="section-title">The five photographs behind our 3D world.</h2>
+                <p className="section-lead">
+                  Click any real photograph to inspect it full screen or jump directly to its
+                  matching 3D viewpoint.
+                </p>
+              </div>
+
+              <div className="filter-bar" role="tablist" aria-label="Filter shop photographs">
+                {[
+                  { id: 'all', label: 'All (5)' },
+                  { id: 'exterior', label: 'Exterior' },
+                  { id: 'raju', label: 'Raju & Counter' },
+                  { id: 'interior', label: 'Interior & Kitchen' },
+                ].map((tab) => (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={galleryFilter === tab.id}
+                    className={`preset-chip ${galleryFilter === tab.id ? 'active' : ''}`}
+                    onClick={() => setGalleryFilter(tab.id as GalleryCategory)}
+                  >
+                    {tab.label}
+                  </button>
+                ))}
+              </div>
+            </div>
 
             <div className="gallery-grid">
-              {GALLERY_PHOTOS.map((photo, i) => (
-                <button
-                  key={photo.id}
-                  type="button"
-                  className={`gallery-tile ${photo.span}`}
-                  onClick={() => setLightboxIdx(i)}
-                >
-                  <img src={photo.src} alt={photo.title} />
-                  <div className="gallery-caption">
-                    <strong>{photo.title}</strong>
-                    <span>{photo.caption}</span>
-                  </div>
-                </button>
-              ))}
+              {filteredGallery.map((photo) => {
+                const realIdx = GALLERY_PHOTOS.findIndex((p) => p.id === photo.id);
+                const tileSpan = galleryFilter === 'all' ? photo.span : 'span-6-filtered';
+                return (
+                  <button
+                    key={photo.id}
+                    type="button"
+                    className={`gallery-tile ${tileSpan}`}
+                    onClick={() => setLightboxIdx(realIdx)}
+                  >
+                    <img src={photo.src} alt={photo.title} />
+                    <div className="gallery-caption">
+                      <strong>{photo.title}</strong>
+                      <span>{photo.caption}</span>
+                    </div>
+                  </button>
+                );
+              })}
             </div>
           </div>
         </section>
@@ -700,6 +993,14 @@ export function App() {
                   <small>UPI payment standee is visibly displayed on the left counter edge.</small>
                 </div>
               </div>
+
+              <div className="map-placeholder">
+                <MapPin size={22} color="#e8a75a" />
+                <div>
+                  <strong>Exact Map Pin Pending</strong>
+                  <span>Call {SHOP_FACTS.phoneDisplay} for directions until the verified Google Maps pin is added.</span>
+                </div>
+              </div>
             </div>
 
             <div id="contact" className="glass-panel info-card">
@@ -721,11 +1022,6 @@ export function App() {
                 </div>
               </div>
 
-              <div className="honest-note">
-                <strong>Additional channels pending:</strong> WhatsApp link, email address, and
-                exact Google Maps coordinates will be added once confirmed by the shop owner.
-              </div>
-
               <div className="contact-actions">
                 <a href={`tel:+91${SHOP_FACTS.phoneRaw}`} className="btn-primary">
                   <Phone size={16} />
@@ -735,7 +1031,13 @@ export function App() {
                   {copiedPhone ? <Check size={16} /> : <Copy size={16} />}
                   <span>{copiedPhone ? 'Copied' : 'Copy Number'}</span>
                 </button>
+                <button type="button" className="btn-secondary" onClick={handleShareSite}>
+                  <Share2 size={15} />
+                  <span>Share</span>
+                </button>
               </div>
+
+              <InquiryForm onNotify={showToast} />
             </div>
           </div>
         </section>
@@ -747,12 +1049,22 @@ export function App() {
           <div className="footer-inner">
             <div>
               <div className="footer-brand">Raju Tea Stall</div>
-              <div className="footer-tagline">{SHOP_FACTS.tagline} · Reconstructed from real photos.</div>
+              <div className="footer-tagline">
+                {SHOP_FACTS.tagline} · Reconstructed from 5 real photographs.
+              </div>
             </div>
             <div className="footer-links">
               <a href="#home">Home</a>
+              <a href="#menu">Menu</a>
               <a href="#gallery">Real Photos</a>
               <a href="#location">Location</a>
+              <button
+                type="button"
+                onClick={startGuidedTour}
+                style={{ color: 'var(--ink-cream)' }}
+              >
+                Guided Tour
+              </button>
               <button
                 type="button"
                 onClick={() => enterExploreMode('hero')}
@@ -772,6 +1084,7 @@ export function App() {
           index={lightboxIdx}
           onClose={() => setLightboxIdx(null)}
           onChangeIndex={setLightboxIdx}
+          onInspectIn3D={(preset) => enterExploreMode(preset)}
         />
       )}
 
