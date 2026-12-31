@@ -336,7 +336,7 @@ export function App() {
           fallback={
             <div className="webgl-fallback">
               <img
-                src="/photos/shop-exterior.jpg"
+                src="./photos/shop-exterior.jpg"
                 alt="Real exterior photograph of Raju Tea Stall"
               />
             </div>
@@ -692,7 +692,7 @@ export function App() {
                   onKeyDown={(e) => e.key === 'Enter' && setLightboxIdx(1)}
                 >
                   <img
-                    src="/photos/raju-brewing.jpg"
+                    src="./photos/raju-brewing.jpg"
                     alt="Raju brewing fresh milk chai at the steaming pot"
                   />
                   <figcaption>Raju at the steaming degchi (Real photograph)</figcaption>
@@ -705,7 +705,7 @@ export function App() {
                   onKeyDown={(e) => e.key === 'Enter' && setLightboxIdx(2)}
                 >
                   <img
-                    src="/photos/shop-interior-street.jpg"
+                    src="./photos/shop-interior-street.jpg"
                     alt="Inside Raju Tea Stall looking out toward the sunlit street"
                   />
                   <figcaption>Inside looking out to the street</figcaption>

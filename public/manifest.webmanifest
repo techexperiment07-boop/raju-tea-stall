@@ -2,13 +2,13 @@
   "name": "Raju Tea Stall — Interactive 3D Experience",
   "short_name": "Raju Tea Stall",
   "description": "Har Cup Mein Apnapan. Explore the real Raju Tea Shop in interactive 3D.",
-  "start_url": "/",
+  "start_url": "./",
   "display": "standalone",
   "background_color": "#110c09",
   "theme_color": "#140f0c",
   "icons": [
     {
-      "src": "/favicon.svg",
+      "src": "./favicon.svg",
       "sizes": "any",
       "type": "image/svg+xml"
     }

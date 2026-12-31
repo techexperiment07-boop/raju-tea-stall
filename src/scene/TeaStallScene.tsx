@@ -540,7 +540,7 @@ class SceneErrorBoundary extends React.Component<
     if (this.state.hasError) {
       return (
         <div className="webgl-fallback">
-          <img src="/photos/shop-exterior.jpg" alt="Real exterior photograph of Raju Tea Stall" />
+          <img src="./photos/shop-exterior.jpg" alt="Real exterior photograph of Raju Tea Stall" />
           <div className="webgl-fallback-badge">
             Interactive 3D view unavailable on this device — showing the real Raju Tea Stall photograph.
           </div>
@@ -557,7 +557,7 @@ export const TeaStallScene: React.FC<TeaStallSceneProps> = (props) => {
   if (contextLost) {
     return (
       <div className="webgl-fallback">
-        <img src="/photos/shop-exterior.jpg" alt="Real exterior photograph of Raju Tea Stall" />
+        <img src="./photos/shop-exterior.jpg" alt="Real exterior photograph of Raju Tea Stall" />
         <div className="webgl-fallback-badge">
           WebGL context paused — displaying the authentic photograph of Raju Tea Stall.
         </div>

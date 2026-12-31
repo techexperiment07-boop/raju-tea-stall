@@ -382,7 +382,7 @@ export interface GalleryPhoto {
 export const GALLERY_PHOTOS: GalleryPhoto[] = [
   {
     id: 'exterior',
-    src: '/photos/shop-exterior.jpg',
+    src: './photos/shop-exterior.jpg',
     title: 'Front Facade & Signboard',
     caption:
       'Primary reference for the 3D exterior: RAJU TEA SHOP signboard (9073720864), dark tarp, three blue-framed shutters, coal chulha, and outdoor bench.',
@@ -392,7 +392,7 @@ export const GALLERY_PHOTOS: GalleryPhoto[] = [
   },
   {
     id: 'raju-brewing',
-    src: '/photos/raju-brewing.jpg',
+    src: './photos/raju-brewing.jpg',
     title: 'Raju at the Steaming Degchi',
     caption:
       'Reference for Raju’s likeness, red athletic shirt, navy shorts, speckled green granite slab, boiling milk pot, and weathered aluminum kettle.',
@@ -402,7 +402,7 @@ export const GALLERY_PHOTOS: GalleryPhoto[] = [
   },
   {
     id: 'interior-street',
-    src: '/photos/shop-interior-street.jpg',
+    src: './photos/shop-interior-street.jpg',
     title: 'Looking Out to the Morning Street',
     caption:
       'Captured the brown plywood drop ceiling, bamboo-mounted electric fan, glowing doorway contrast, and indoor wooden customer bench.',
@@ -412,7 +412,7 @@ export const GALLERY_PHOTOS: GalleryPhoto[] = [
   },
   {
     id: 'raju-portrait',
-    src: '/photos/raju-portrait.jpg',
+    src: './photos/raju-portrait.jpg',
     title: 'Behind the Tea Counter',
     caption:
       'Shows the orange-trimmed glass display case, hanging sachet strips, cream patterned wall, terracotta bhar cups, and UPI payment card.',
@@ -422,7 +422,7 @@ export const GALLERY_PHOTOS: GalleryPhoto[] = [
   },
   {
     id: 'kitchen-shrine',
-    src: '/photos/shop-kitchen-shrine.jpg',
+    src: './photos/shop-kitchen-shrine.jpg',
     title: 'Sacred Blue Shrine & Snack Kitchen',
     caption:
       'Hidden interior detail reconstructed faithfully: blue wooden mandir with marigolds, twin LPG burners, black kadhai, dough prep table, and chiller.',

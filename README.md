@@ -63,6 +63,13 @@ npm run build    # Type-check with tsc -b and build code-split dist/
 npm run preview  # Preview production build
 ```
 
+## Deployment
+
+This project is pre-configured with relative asset paths (`base: './'` in `vite.config.ts` and `./photos/` references), so the `dist/` build works on both root domains and subpath hosts:
+
+- **GitHub Pages**: Publish the built `dist/` folder (or enable Pages with a Vite build step) at `https://<username>.github.io/raju-tea-stall/`.
+- **Vercel / Netlify / Cloudflare Pages**: Connect the repository with build command `npm run build` and output directory `dist`.
+
 ## Updating Placeholders
 
 Edit `src/data/stallData.ts` to fill in confirmed menu items/prices (`MENU_CATEGORIES`), exact street address, Google Maps pin, and opening hours (`SHOP_FACTS` & Location section in `src/App.tsx`).
