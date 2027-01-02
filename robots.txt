@@ -1,5 +1,4 @@
 User-agent: *
 Allow: /
 
-# Replace YOUR-DOMAIN.com with your live Netlify, Cloudflare Pages, or custom domain URL.
-Sitemap: https://YOUR-DOMAIN.com/sitemap.xml
+Sitemap: https://techexperiment07-boop.github.io/raju-tea-stall/sitemap.xml
