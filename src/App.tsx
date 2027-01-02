@@ -994,13 +994,19 @@ export function App() {
                 </div>
               </div>
 
-              <div className="map-placeholder">
+              <a
+                href={SHOP_FACTS.mapsUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="map-placeholder"
+                style={{ textDecoration: 'none' }}
+              >
                 <MapPin size={22} color="#e8a75a" />
                 <div>
-                  <strong>Exact Map Pin Pending</strong>
-                  <span>Call {SHOP_FACTS.phoneDisplay} for directions until the verified Google Maps pin is added.</span>
+                  <strong>Open Exact Location on Google Maps →</strong>
+                  <span>Tap for turn-by-turn directions to Raju Tea Stall.</span>
                 </div>
-              </div>
+              </a>
             </div>
 
             <div id="contact" className="glass-panel info-card">
@@ -1014,11 +1020,11 @@ export function App() {
                   <Phone size={18} />
                 </div>
                 <div>
-                  <label>Phone Number ({SHOP_FACTS.phoneSource})</label>
+                  <label>Phone &amp; WhatsApp ({SHOP_FACTS.phoneSource})</label>
                   <p>
                     <a href={`tel:+91${SHOP_FACTS.phoneRaw}`}>{SHOP_FACTS.phoneDisplay}</a>
                   </p>
-                  <small>Directly read from the blue top placard on the shop signboard.</small>
+                  <small>Call directly or send a WhatsApp message to the same number.</small>
                 </div>
               </div>
 
@@ -1027,9 +1033,26 @@ export function App() {
                   <Phone size={16} />
                   <span>Call {SHOP_FACTS.phoneDisplay}</span>
                 </a>
+                <a
+                  href={`${SHOP_FACTS.whatsappUrl}?text=${encodeURIComponent('Namaste Raju ji, I would like to contact Raju Tea Stall.')}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="btn-secondary"
+                >
+                  <span>WhatsApp</span>
+                </a>
+                <a
+                  href={SHOP_FACTS.mapsUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="btn-secondary"
+                >
+                  <MapPin size={15} />
+                  <span>Directions</span>
+                </a>
                 <button type="button" className="btn-secondary" onClick={handleCopyPhone}>
                   {copiedPhone ? <Check size={16} /> : <Copy size={16} />}
-                  <span>{copiedPhone ? 'Copied' : 'Copy Number'}</span>
+                  <span>{copiedPhone ? 'Copied' : 'Copy'}</span>
                 </button>
                 <button type="button" className="btn-secondary" onClick={handleShareSite}>
                   <Share2 size={15} />

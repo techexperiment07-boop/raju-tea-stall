@@ -45,6 +45,9 @@ export const InquiryForm: React.FC<InquiryFormProps> = ({ onNotify }) => {
   const smsHref = submittedText
     ? `sms:+91${SHOP_FACTS.phoneRaw}?body=${encodeURIComponent(submittedText)}`
     : undefined;
+  const waHref = submittedText
+    ? `${SHOP_FACTS.whatsappUrl}?text=${encodeURIComponent(submittedText)}`
+    : undefined;
 
   return (
     <form className="inquiry-form" onSubmit={handleSubmit} noValidate>
@@ -95,6 +98,9 @@ export const InquiryForm: React.FC<InquiryFormProps> = ({ onNotify }) => {
         </button>
         {submittedText && (
           <>
+            <a href={waHref} target="_blank" rel="noopener noreferrer" className="btn-secondary">
+              <span>Send on WhatsApp</span>
+            </a>
             <a href={smsHref} className="btn-secondary">
               <span>Open in SMS</span>
             </a>

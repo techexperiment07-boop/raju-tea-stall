@@ -438,7 +438,9 @@ export const SHOP_FACTS = {
   tagline: 'Har Cup Mein Apnapan.',
   phoneDisplay: '+91 90737 20864',
   phoneRaw: '9073720864',
-  phoneSource: 'Visible on the actual shop signboard',
+  phoneSource: 'Confirmed Call & WhatsApp number',
+  whatsappUrl: 'https://wa.me/919073720864',
+  mapsUrl: 'https://maps.app.goo.gl/n74PyayVhAFjXQvx7',
   areaHint: 'Thakur Pukur area, Kolkata, West Bengal — 700063',
-  areaNote: 'Observed on a neighboring bakery poster inside the stall; exact street address and Google Maps pin pending owner confirmation.',
+  areaNote: 'Open the verified Google Maps pin below for exact turn-by-turn directions.',
 };
